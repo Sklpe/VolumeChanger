@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>VolumeChanger.Tests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UI/UI.csproj" />
+    <ProjectReference Include="../Cmd/Cmd.csproj" />
+  </ItemGroup>
+</Project>
