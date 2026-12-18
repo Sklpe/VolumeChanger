@@ -23,12 +23,19 @@ try {
     }
     # Keep unrelated local files out of the release, even on repeated builds.
     $files = 'VolumeChanger.exe', 'VolumeChanger.CMD.exe' | ForEach-Object { Join-Path $stage.FullName $_ }
-    $files += 'README.ru.md', 'THIRD-PARTY-NOTICES.txt', 'QUICKSTART.md'
+    $files += 'README.md', 'README.ru.md', 'THIRD-PARTY-NOTICES.txt', 'QUICKSTART.md'
     $archives = @("dist/$name.zip")
     Compress-Archive -LiteralPath $files -DestinationPath $archives[0] -Force
     if ($RuntimeInstaller) {
         $archives += "dist/$name-with-runtime.zip"
         Compress-Archive -LiteralPath ($files + $installer.FullName) -DestinationPath $archives[1] -Force
+    }
+    foreach ($path in $archives) {
+        $zip = [IO.Compression.ZipFile]::Open((Resolve-Path $path).Path, 'Update')
+        try {
+            [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zip, (Resolve-Path 'docs/mixer.png').Path, 'docs/mixer.png') | Out-Null
+        } finally { $zip.Dispose() }
     }
     Get-FileHash -LiteralPath $archives -Algorithm SHA256 | ForEach-Object {
         '{0}  {1}' -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf)
