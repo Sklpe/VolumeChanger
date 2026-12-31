@@ -27,14 +27,18 @@ internal static class Program
         catch (ArgumentException) { return true; }
     }
 
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);
 
     [DllImport("user32.dll")]
-    private static extern bool PostThreadMessageW(uint thread, uint message, nint wParam, nint lParam);
+    private static extern bool UnregisterHotKey(nint window, int id);
 
-    private static void PostFirstKey() =>
-        Check(PostThreadMessageW(GetCurrentThreadId(), Hotkeys.Message, 1, 0x7C0000), "queue test hotkey");
+    static bool IsFree(uint key)
+    {
+        const int probe = 0x401;
+        if (!RegisterHotKey(0, probe, 0, key)) return false;
+        return UnregisterHotKey(0, probe);
+    }
 
     [STAThread]
     static void Main(string[] args)
@@ -106,38 +110,56 @@ internal static class Program
 
     static void CheckChords(Shortcut pair)
     {
-        HashSet<int> down = [];
-        using var keys = new Hotkeys(down.Contains);
+        using var keys = new Hotkeys();
         var channel = new Channel { Name = "test.exe" };
         channel.Keys[Operation.Mute] = pair;
         channel.Keys[Operation.Up] = Shortcut.FromKeys(['K', 'L', '7'], Mods.Ctrl);
+        var other = new Channel { Name = "other.exe" };
+        other.Keys[Operation.Mute] = new Shortcut('D');
+        other.Keys[Operation.Step] = new Shortcut('D', Mods.Ctrl);
+        other.Keys[Operation.Down] = new Shortcut('F');
+        var settings = new Settings { Channels = [channel, other] };
         List<Operation> actions = [];
         keys.Pressed += (_, action) => actions.Add(action);
-        keys.Register(new Settings { Channels = [channel] });
-        void Poll(params int[] pressed)
-        {
-            down.Clear();
-            down.UnionWith(pressed);
-            keys.PollChords();
-        }
-        Poll('K'); Poll(); Poll('L');
+        keys.Load(settings, _ => false);
+        void Down(int key) => keys.Transition(key, true);
+        void Up(int key) => keys.Transition(key, false);
+
+        Check(keys.MatchesConsoleKey(new Shortcut('D')) && !keys.MatchesConsoleKey(new Shortcut('7')) &&
+            keys.MatchesConsoleKey(new Shortcut('7', Mods.Ctrl)), "Ctrl shortcut leaves plain console menu key available");
+        Down('K'); Up('K'); Down('L');
         Check(actions.Count == 0, "individual letters do not trigger the chord");
-        Poll('L', 'K'); Poll('K', 'L'); Poll('L'); Poll();
+        Down('K'); Down('K'); Up('K'); Up('L');
         Check(actions.SequenceEqual([Operation.Mute]), "reverse order and no repeat on mute");
-        Poll('K'); Poll('K', 'L'); Poll();
+        Down('K'); Down('L'); Up('K'); Up('L');
         Check(actions.Count == 2, "re-arm after release");
-        Poll(17, 'L', 'K'); Poll(17, 'K', 'L', '7'); Poll('K', 'L'); Poll();
+        Down(162); Down('L'); Down('K'); Down('7'); Up('7'); Up(162); Up('K'); Up('L');
         Check(actions.Count == 3 && actions.Last() == Operation.Up, "Ctrl+7+K+L without triggering K+L");
-        var other = new Channel { Name = "other.exe" };
-        other.Keys[Operation.Step] = Shortcut.FromKeys(['H', 'I'], 0);
+
+        actions.Clear();
+        Down('D'); Down('D'); Down('D'); Up('D');
+        Check(actions.SequenceEqual([Operation.Mute]), "holding D toggles mute exactly once");
+        Down('D'); Up('D');
+        Check(actions.Count == 2, "second D tap toggles mute again");
+        Down(162); Down(163); Up(162); Down('D'); Down('D'); Up(163); Down('D'); Up('D');
+        Check(actions.Count == 3 && actions.Last() == Operation.Step, "Ctrl+D is separate and step never repeats");
+        Down(91); Down('D'); Up('D'); Up(91);
+        Down(160); Down('D'); Up('D'); Up(160);
+        Check(actions.Count == 3, "Win+D and Shift+D do not trigger plain D");
+        Down('F'); Down('F'); Up('F');
+        Check(actions.Skip(3).SequenceEqual([Operation.Down, Operation.Down]), "volume repeats while held");
+        keys.Load(settings, code => code == 'D');
+        Down('D'); Up('D');
+        Check(actions.Count == 5, "recording key still held does not toggle mute");
+
         channel.Enabled = false;
-        keys.Register(new Settings { Channels = [channel, other] });
-        Poll('K', 'L'); Poll(); Poll('H', 'I'); Poll();
-        Check(!keys.PartOfChord('K') && actions.Count == 4 && actions.Last() == Operation.Step,
-            "disabling one process leaves the other chord active");
+        keys.Load(settings, _ => false);
+        Down('K'); Down('L'); Up('K'); Up('L'); Down('D'); Up('D');
+        Check(!keys.UsesKey('K') && actions.Count == 6 && actions.Last() == Operation.Mute,
+            "disabling one process leaves the other shortcut active");
         keys.Clear();
-        Poll('H', 'I');
-        Check(actions.Count == 4, "menu mode stops combinations");
+        Down('D'); Up('D');
+        Check(actions.Count == 6 && !keys.UsesKey('D'), "menu mode stops shortcuts");
     }
 
     static void KeyEvent(MainWindow window, Key key, bool pressed)
@@ -183,18 +205,23 @@ internal static class Program
         using (var keys = new Hotkeys())
         {
             var sample = Settings.Load(path);
+            sample.Channels[0].Keys[Operation.Mute] = new Shortcut('D');
+            Check(IsFree('D'), "D is available before starting the mixer");
             keys.Register(sample);
+            Check(!keys.InputFailed && keys.UsesKey('D') && IsFree('D'),
+                "D remains available to other applications with mute assigned");
             bool received = false;
-            keys.Pressed += (channel, action) => received = channel == sample.Channels[0] && action == Operation.Down;
-            PostFirstKey();
+            keys.Pressed += (channel, action) => received = channel == sample.Channels[0] && action == Operation.Mute;
+            keys.Transition('D', true);
+            keys.Transition('D', false);
             keys.PumpConsole();
-            Check(received, "CMD hotkey dispatch");
+            Check(received, "mute dispatch for a non-exclusive shortcut");
         }
         using var controller = new Controller(path);
         using var player = new WasapiOut();
         player.Init(new SilenceProvider(new WaveFormat(44100, 2)));
         player.Play();
-        Check(controller.Keys.Failed.Count == 0, "Windows registered F13 through F16");
+        Check(!controller.Keys.InputFailed, "Windows keyboard input ready");
         var test = new Channel { Name = System.Diagnostics.Process.GetCurrentProcess().ProcessName + ".exe" };
         var mixer = controller.Audio;
         bool WaitUntil(Func<bool> ready)
@@ -256,7 +283,8 @@ internal static class Program
             first.Name = test.Name;
             mixer.Set(test, 54);
             window.WindowState = WindowState.Minimized;
-            PostFirstKey();
+            controller.Keys.Transition(0x7C, true);
+            controller.Keys.Transition(0x7C, false);
             window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             Check(mixer.Read(test)?.Percent == 53, "WPF hotkey dispatch while minimized");
             window.WindowState = WindowState.Normal;
@@ -272,10 +300,10 @@ internal static class Program
                 "Russian title and disabled state without restart");
             Check(saved.Channels[0].Enabled && !saved.Channels[1].Enabled && saved.Channels[1].Keys.Count == 2,
                 "save toggle separately without losing assignments");
-            Check(controller.Keys.Available(new Shortcut(0x7E)) && !controller.Keys.Available(new Shortcut(0x7C)),
-                "only disabled process releases its Windows hotkeys");
+            Check(!controller.Keys.UsesKey(0x7E) && controller.Keys.UsesKey(0x7C),
+                "only the disabled process stops responding to shortcuts");
             ToggleControl(cards, 1);
-            Check(!controller.Keys.Available(new Shortcut(0x7E)), "reenable restores Windows shortcut");
+            Check(controller.Keys.UsesKey(0x7E), "reenable restores shortcut");
             Click(Find<Button>(window, "English"));
             Check(Settings.Load(path).Language == "en" && Find<TextBlock>(window, "MixerTitle").Text == "Mixer",
                 "switch back to English");
@@ -376,16 +404,16 @@ internal static class Program
             Snapshot(window, "chord");
             KeyEvent(window, Key.L, false);
             KeyEvent(window, Key.K, false);
-            Check(SavedUp() == "K+L" && controller.Keys.HasChords, "activate ordinary key combination");
+            Check(SavedUp() == "K+L" && controller.Keys.UsesKey('K'), "activate ordinary key combination");
             ToggleControl(cards, 2);
             card = (ChannelCard)cards.Children[2];
-            Check(!controller.Keys.HasChords && !Find<Slider>(card, "Volume").IsEnabled &&
+            Check(!controller.Keys.UsesKey('K') && !Find<Slider>(card, "Volume").IsEnabled &&
                 !Find<Button>(card, "Sound").IsEnabled, "disable slider, mute button and chords");
             Check(!mixer.Set(edited, 5, true) && !mixer.Execute(edited, Operation.Mute) &&
                 !mixer.Execute(edited, Operation.Up) && mixer.Read(test) == new Level(44, false),
                 "disabled process keeps playing at its original level");
             ToggleControl(cards, 2);
-            Check(controller.Keys.HasChords && SavedUp() == "K+L" && edited.Step == 2 &&
+            Check(controller.Keys.UsesKey('K') && SavedUp() == "K+L" && edited.Step == 2 &&
                 mixer.Read(edited) == new Level(44, false), "restore control with saved steps and keys");
             EditUp();
             Tap(window, Key.Escape);

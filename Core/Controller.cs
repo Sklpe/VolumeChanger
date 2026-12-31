@@ -17,8 +17,7 @@ public sealed class Controller : IDisposable
     public Mixer Audio { get; } = new();
     private readonly string path;
     public string? SaveError { get; private set; }
-    public string? Warning => SaveError ?? (Keys.Failed.Count == 0 ? Audio.Error :
-        T.UnavailableKeys(string.Join(", ", Keys.Failed)));
+    public string? Warning => SaveError ?? (Keys.InputFailed ? T.KeyboardUnavailable : Audio.Error);
     public event Action<string>? Activity;
 
     public Controller(string path)
@@ -61,8 +60,6 @@ public sealed class Controller : IDisposable
 
     public void Assign(Channel channel, Operation action, Shortcut? key)
     {
-        if (channel.Enabled && key is { Valid: true } shortcut && !Keys.Available(shortcut))
-            throw new ArgumentException(T.KeyInUse(shortcut));
         Config.Bind(channel, action, key);
     }
 

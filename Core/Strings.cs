@@ -22,9 +22,8 @@ public sealed class Strings
     public string OtherKey => Russian ? "Выберите другую клавишу." : "Press a different key.";
     public string Conflict(Shortcut key, string name, string action) => Russian ? $"Конфликт с {key} ({name} • {action}). Сначала снимите это назначение." : $"{key} is assigned to {name} • {action}. Clear that shortcut first.";
     public string AlreadyRunning => Russian ? "VolumeChanger уже работает. Закройте другую версию перед запуском." : "VolumeChanger is already running. Close the other window first.";
-    public string UnavailableKeys(string keys) => Russian ? $"Клавиши заняты или зарезервированы Windows — {keys}. Выберите другие." : $"Windows or another app is using these shortcuts — {keys}. Choose other keys.";
+    public string KeyboardUnavailable => Russian ? "Не удалось включить горячие клавиши." : "Could not enable keyboard shortcuts.";
     public string StartPlayback => Russian ? "Запустите воспроизведение" : "Start playback in the app";
-    public string KeyInUse(Shortcut key) => Russian ? $"{key} занято другой программой или Windows. Нажмите другую клавишу." : $"{key} is in use by Windows or another app. Press a different key.";
     public string SaveFailed => Russian ? "Не удалось сохранить настройки. " : "Could not save settings. ";
     public string NoDevices => Russian ? "Нет устройств воспроизведения." : "No audio output devices found.";
     public string DeviceUnavailable => Russian ? "Недоступно одно из аудиоустройств." : "An audio device is unavailable.";

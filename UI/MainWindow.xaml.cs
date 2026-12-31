@@ -14,7 +14,6 @@ public partial class MainWindow : Window
 {
     internal Controller AppState { get; }
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private readonly DispatcherTimer chordTimer = new(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(10) };
     private readonly HashSet<int> held = [];
     private Mods modifiers;
     private enum Page { Home, NameEntry, Binding, Steps, Delete }
@@ -36,13 +35,10 @@ public partial class MainWindow : Window
             DwmSetWindowAttribute(new WindowInteropHelper(this).Handle, 20, ref dark, 4);
         };
         ComponentDispatcher.ThreadFilterMessage += FilterMessage;
-        chordTimer.Tick += (_, _) => AppState.Keys.PollChords();
-        chordTimer.IsEnabled = AppState.Keys.HasChords;
         Deactivated += (_, _) => { if (page == Page.Binding) Finish(false); };
         Closed += (_, _) =>
         {
             timer.Stop();
-            chordTimer.Stop();
             ComponentDispatcher.ThreadFilterMessage -= FilterMessage;
             AppState.Dispose();
         };
@@ -75,9 +71,7 @@ public partial class MainWindow : Window
 
     private void FilterMessage(ref MSG msg, ref bool handled)
     {
-        if (msg.message != Hotkeys.Message) return;
-        AppState.Keys.Dispatch((int)msg.wParam);
-        handled = true;
+        AppState.Keys.ProcessMessage(msg.hwnd, msg.message, msg.lParam);
     }
 
     private void Refresh()
@@ -99,12 +93,6 @@ public partial class MainWindow : Window
             Cards.Children.Add(new ChannelCard(this, channel, Cards.Children.Count));
         Empty.Visibility = Cards.Children.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Refresh();
-    }
-
-    private void Register()
-    {
-        AppState.Keys.Register(AppState.Config);
-        chordTimer.IsEnabled = AppState.Keys.HasChords;
     }
 
     private void ApplyLanguage()
@@ -129,7 +117,6 @@ public partial class MainWindow : Window
     internal void SetControl(Channel channel, bool enabled)
     {
         AppState.SetEnabled(channel, enabled);
-        chordTimer.IsEnabled = AppState.Keys.HasChords;
         activity = $"{channel.Name}  •  {(enabled ? T.ControlOn : T.ControlOff)}";
         statusUntil = Environment.TickCount64 + 2300;
         BuildCards();
@@ -140,7 +127,6 @@ public partial class MainWindow : Window
         page = next;
         target = channel;
         AppState.Keys.Clear();
-        chordTimer.Stop();
         Home.IsEnabled = false;
         Shade.Visibility = Visibility.Visible;
         Editor.Visibility = next == Page.NameEntry ? Visibility.Visible : Visibility.Collapsed;
@@ -170,7 +156,7 @@ public partial class MainWindow : Window
             processes = [];
         }
         if (save) AppState.Save();
-        Register();
+        AppState.Keys.Register(AppState.Config);
         BuildCards();
         if (added) Scroll.ScrollToEnd();
     }

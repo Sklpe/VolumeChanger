@@ -73,7 +73,7 @@ public partial class ChannelCard : UserControl
             Height = 34,
             Background = Brushes.Transparent,
             FontSize = set ? 14 : 13,
-            Foreground = (Brush)FindResource(!set ? "Secondary" : host.AppState.Keys.Failed.Contains(key) ? "Coral" : "Ink"),
+            Foreground = (Brush)FindResource(!set ? "Secondary" : host.AppState.Keys.InputFailed && channel.Enabled ? "Coral" : "Ink"),
             ToolTip = set ? T.EditKey(key) : T.AssignKey
         };
         bind.Click += (_, _) => host.Record(channel, action);

@@ -63,16 +63,15 @@ internal class Program(Controller app)
             }
             if (!Console.KeyAvailable)
             {
-                // Wake immediately on console input or WM_HOTKEY. Only multi-key
-                // chords need frequent polling for overlapping key presses.
-                uint wait = app.Keys.HasChords ? 8u : (uint)(nextUpdate - now);
-                uint result = MsgWaitForMultipleObjectsEx(1, ref input, wait, 0x80, 4);
+                const uint qsRawInput = 0x0400, mwmoInputAvailable = 4;
+                uint result = MsgWaitForMultipleObjectsEx(1, ref input, (uint)(nextUpdate - now),
+                    qsRawInput, mwmoInputAvailable);
                 if (result == uint.MaxValue || (result == 0 && !Console.KeyAvailable))
-                    Thread.Sleep(app.Keys.HasChords ? 8 : 20);
+                    Thread.Sleep(20);
                 continue;
             }
             var key = Console.ReadKey(true);
-            if (key.Key != ConsoleKey.Escape && app.Keys.PartOfChord(Shortcut.FromConsole(key).Code))
+            if (key.Key != ConsoleKey.Escape && app.Keys.MatchesConsoleKey(Shortcut.FromConsole(key)))
             {
                 status = T.KeyInChord;
                 Draw();
