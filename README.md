@@ -1,6 +1,6 @@
 # VolumeChanger
 
-[Русский](README.ru.md)
+[Русский](README.ru.md) · **[Download the latest version](https://github.com/Sklpe/VolumeChanger/releases/latest)**
 
 Turn down your browser without touching your music. By default, F13 and F14 control Brave, while F15 and F16 control Yandex Music.
 

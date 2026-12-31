@@ -1,6 +1,6 @@
 # VolumeChanger
 
-[English](README.md)
+[English](README.md) · **[Скачать последнюю версию](https://github.com/Sklpe/VolumeChanger/releases/latest)**
 
 Можно приглушить браузер, не меняя громкость музыки. По умолчанию F13 и F14 меняют громкость Brave, а F15 и F16 — Яндекс Музыки.
 
