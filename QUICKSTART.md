@@ -17,4 +17,4 @@ From 3.5.0 on, click **Update** or press **U** in the console when a release is 
 
 Settings are stored in `%LOCALAPPDATA%\VolumeChanger\settings.json`.
 
-Use **Tracks** in the mixer or **P** and **N** in the console to assign previous and next track. Both start unassigned and work without adding a process. These shortcuts control the same player as the Windows media keys.
+Open **Tracks** in the mixer. In the console, press **P** to bind previous track, **N** for next track or **Space** for play/pause. The same shortcut pauses and resumes playback. All three are unassigned by default and work without adding a process. These shortcuts control the same player as the Windows media keys.

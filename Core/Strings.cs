@@ -25,6 +25,8 @@ public sealed class Strings
         "Global shortcuts for the active Windows player. They work even when the app list is empty.";
     public string PreviousTrack => Russian ? "Предыдущий трек" : "Previous track";
     public string NextTrack => Russian ? "Следующий трек" : "Next track";
+    public string PlayPause => Russian ? "Пауза / Продолжить" : "Play / Pause";
+    public string SpaceKey => Russian ? "Пробел" : "Space";
     public string TrackError => Russian ? "Не удалось отправить команду плееру." : "Could not send the media command.";
 
     public string Down => Russian ? "Тише" : "Volume down";

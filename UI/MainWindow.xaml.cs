@@ -233,10 +233,12 @@ public partial class MainWindow : Window
         Open(Page.Tracks, null, T.Tracks, T.TrackHint);
         ShowKey(TrackAction.Previous, PreviousLabel, BindPrevious, ClearPrevious);
         ShowKey(TrackAction.Next, NextLabel, BindNext, ClearNext);
+        ShowKey(TrackAction.PlayPause, PlayPauseLabel, BindPlayPause, ClearPlayPause);
         BindPrevious.Focus();
 
         void ShowKey(TrackAction action, TextBlock label, Button edit, Button clear)
         {
+            edit.Tag = clear.Tag = action;
             bool set = AppState.Config.Tracks.TryGetValue(action, out var key);
             label.Text = set ? key.ToString() : T.Assign;
             label.Foreground = (Brush)FindResource(set ? "Mint" : "Ink");
@@ -247,13 +249,13 @@ public partial class MainWindow : Window
 
     private void RecordTrack(object sender, RoutedEventArgs e)
     {
-        trackRecording = sender == BindPrevious ? TrackAction.Previous : TrackAction.Next;
+        trackRecording = (TrackAction)((Button)sender).Tag;
         ResetRecording();
         Open(Page.Binding, null, T.RecordTitle, trackRecording.Value.Title());
     }
 
     private void ClearTrack(object sender, RoutedEventArgs e) =>
-        SaveTrack(sender == ClearPrevious ? TrackAction.Previous : TrackAction.Next, null);
+        SaveTrack((TrackAction)((Button)sender).Tag, null);
 
     private void SaveTrack(TrackAction action, Shortcut? key)
     {

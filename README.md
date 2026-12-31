@@ -10,4 +10,4 @@ Run `VolumeChanger.exe` for the desktop mixer or `VolumeChanger.CMD.exe` for the
 
 Click **Add process**, pick an app and press **Assign** to record a shortcut. You can even use two letters together, like **K+L**.
 
-Use **Tracks** to bind previous and next for the active Windows player.
+Open **Tracks** to set shortcuts for previous track, next track and play/pause.

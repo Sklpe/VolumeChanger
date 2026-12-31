@@ -3,20 +3,26 @@ using static VolumeChanger.Core.Strings;
 
 namespace VolumeChanger.Core;
 
-public enum TrackAction { Previous, Next }
+public enum TrackAction { Previous, Next, PlayPause }
 
 public static class TrackControls
 {
     internal const uint Marker = 0x56434D4B;
     private const uint Keyboard = 1, Extended = 1, KeyUp = 2;
 
-    public static string Title(this TrackAction action) =>
-        action == TrackAction.Previous ? T.PreviousTrack : T.NextTrack;
+    public static string Title(this TrackAction action) => action switch
+    {
+        TrackAction.Previous => T.PreviousTrack,
+        TrackAction.Next => T.NextTrack,
+        TrackAction.PlayPause => T.PlayPause,
+        _ => throw new ArgumentOutOfRangeException(nameof(action))
+    };
 
     internal static ushort MediaKey(TrackAction action) => action switch
     {
         TrackAction.Previous => 0xB1,
         TrackAction.Next => 0xB0,
+        TrackAction.PlayPause => 0xB3,
         _ => throw new ArgumentOutOfRangeException(nameof(action))
     };
 

@@ -196,6 +196,22 @@
                                 </StackPanel>
                             </DockPanel>
                         </Border>
+                        <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="0,9,0,0">
+                            <DockPanel>
+                                <Button x:Name="ClearPlayPause" DockPanel.Dock="Right" Style="{StaticResource Icon}"
+                                        Content="&#xE711;" ToolTip="{Binding Clear}" Click="ClearTrack" Margin="6,0,0,0"/>
+                                <Button x:Name="BindPlayPause" DockPanel.Dock="Right" Click="RecordTrack" Width="145"
+                                        Padding="6,8" AutomationProperties.Name="{Binding PlayPause}">
+                                    <TextBlock x:Name="PlayPauseLabel" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                                </Button>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 0,0 L 8,7 L 0,14 Z M 9,0 H 11 V 14 H 9 Z M 13,0 H 15 V 14 H 13 Z"
+                                          Fill="{StaticResource Mint}" Margin="1,0,11,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PlayPause}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                     <StackPanel x:Name="Recorder" Focusable="True" FocusVisualStyle="{x:Null}">
                         <Border Background="{StaticResource Field}" CornerRadius="10" BorderThickness="1"

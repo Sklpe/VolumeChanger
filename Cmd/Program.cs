@@ -159,7 +159,8 @@ internal class Program(Controller app)
             return;
         }
         TrackAction? track = code == ConsoleKey.P || input.KeyChar is 'з' or 'З' ? TrackAction.Previous :
-            code == ConsoleKey.N || input.KeyChar is 'т' or 'Т' ? TrackAction.Next : null;
+            code == ConsoleKey.N || input.KeyChar is 'т' or 'Т' ? TrackAction.Next :
+            code == ConsoleKey.Spacebar || input.KeyChar == ' ' ? TrackAction.PlayPause : null;
         if (current == null && track == null && input.KeyChar != '2') { status = T.NeedProcess; return; }
         if (current != null && (code == ConsoleKey.T || input.KeyChar is 'е' or 'Е'))
         {
@@ -293,7 +294,7 @@ internal class Program(Controller app)
     private void DrawMixer(StringBuilder frame)
     {
         if (menuMode) frame.AppendLine("  " + T.CmdPaused);
-        int visible = Math.Max(1, Console.WindowHeight - 24);
+        int visible = Math.Max(1, Console.WindowHeight - 25);
         int first = Math.Clamp(index - visible / 2, 0, Math.Max(0, Channels.Count - visible));
         if (Channels.Count > visible) frame.AppendLine($"  {T.Selected(index + 1, Channels.Count)}   [↑/↓]");
         for (int i = first; i < Math.Min(Channels.Count, first + visible); i++)
@@ -320,7 +321,14 @@ internal class Program(Controller app)
         foreach (var track in Enum.GetValues<TrackAction>())
         {
             string key = app.Config.Tracks.TryGetValue(track, out var shortcut) ? shortcut.ToString() : T.Unassigned;
-            frame.AppendLine($"  [{(track == TrackAction.Previous ? "P" : "N")}] {track.Title(),-17} {key}");
+            string command = track switch
+            {
+                TrackAction.Previous => "P",
+                TrackAction.Next => "N",
+                TrackAction.PlayPause => T.SpaceKey,
+                _ => throw new ArgumentOutOfRangeException(nameof(track))
+            };
+            frame.AppendLine($"  [{command}] {track.Title(),-19} {key}");
         }
         frame.AppendLine("\n  " + status);
         if (app.Warning != null) frame.AppendLine("  " + app.Warning);
