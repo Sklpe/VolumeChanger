@@ -28,6 +28,15 @@
                         <Button x:Name="Russian" Content="RU" ToolTip="Русский" Padding="11,5" Click="LanguageClick"/>
                     </StackPanel>
                 </Border>
+                <Button x:Name="TrackSettings" DockPanel.Dock="Right" Margin="0,0,12,0" Height="40"
+                        Padding="13,0" Click="TracksClick" ToolTip="{Binding TrackHint}">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Stroke="{StaticResource Mint}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 5,13 V 3 L 15,1 V 11 M 5,6 L 15,4 M 5,13 A 2.3,1.8 0 1 1 0.4,13 A 2.3,1.8 0 1 1 5,13 M 15,11 A 2.3,1.8 0 1 1 10.4,11 A 2.3,1.8 0 1 1 15,11"
+                              Width="18" Height="18" Stretch="Uniform" Margin="0,0,9,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Tracks}"/>
+                    </StackPanel>
+                </Button>
                 <StackPanel Orientation="Horizontal">
                     <Border Background="#1B3939" Width="42" Height="42" CornerRadius="13">
                         <Path Stroke="{StaticResource Mint}" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="3"
@@ -153,6 +162,40 @@
                                 </Border>
                             </StackPanel>
                         </UniformGrid>
+                    </StackPanel>
+                    <StackPanel x:Name="TrackEditor" Visibility="Collapsed">
+                        <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="10" Padding="13,10">
+                            <DockPanel>
+                                <Button x:Name="ClearPrevious" DockPanel.Dock="Right" Style="{StaticResource Icon}"
+                                        Content="&#xE711;" ToolTip="{Binding Clear}" Click="ClearTrack" Margin="6,0,0,0"/>
+                                <Button x:Name="BindPrevious" DockPanel.Dock="Right" Click="RecordTrack" Width="145"
+                                        Padding="6,8" AutomationProperties.Name="{Binding PreviousTrack}">
+                                    <TextBlock x:Name="PreviousLabel" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                                </Button>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 13,0 L 3,7 L 13,14 Z M 0,0 H 2 V 14 H 0 Z"
+                                          Fill="{StaticResource Mint}" Margin="1,0,11,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding PreviousTrack}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <Border Background="{StaticResource Field}" BorderBrush="{StaticResource Line}"
+                                BorderThickness="1" CornerRadius="10" Padding="13,10" Margin="0,9,0,0">
+                            <DockPanel>
+                                <Button x:Name="ClearNext" DockPanel.Dock="Right" Style="{StaticResource Icon}"
+                                        Content="&#xE711;" ToolTip="{Binding Clear}" Click="ClearTrack" Margin="6,0,0,0"/>
+                                <Button x:Name="BindNext" DockPanel.Dock="Right" Click="RecordTrack" Width="145"
+                                        Padding="6,8" AutomationProperties.Name="{Binding NextTrack}">
+                                    <TextBlock x:Name="NextLabel" TextTrimming="CharacterEllipsis" HorizontalAlignment="Center"/>
+                                </Button>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 0,0 L 10,7 L 0,14 Z M 11,0 H 13 V 14 H 11 Z"
+                                          Fill="{StaticResource Mint}" Margin="1,0,11,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding NextTrack}" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
                     </StackPanel>
                     <StackPanel x:Name="Recorder" Focusable="True" FocusVisualStyle="{x:Null}">
                         <Border Background="{StaticResource Field}" CornerRadius="10" BorderThickness="1"

@@ -26,6 +26,7 @@ public sealed class Controller : IDisposable
         Config = Settings.Load(path);
         Strings.Use(Config.Language);
         Keys.Pressed += Execute;
+        Keys.TrackPressed += ExecuteTrack;
         Keys.Register(Config);
         Audio.Scan();
     }
@@ -44,6 +45,12 @@ public sealed class Controller : IDisposable
         if (menuMode) Keys.Clear();
         else Keys.Register(Config);
         Save();
+    }
+
+    private void ExecuteTrack(TrackAction action)
+    {
+        bool sent = TrackControls.Send(action, Config.Tracks[action]);
+        Activity?.Invoke(sent ? action.Title() : T.TrackError);
     }
 
     public void Execute(Channel channel, Operation action)

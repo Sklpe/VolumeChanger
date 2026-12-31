@@ -69,12 +69,14 @@ internal static partial class Program
             var next = Settings.Load(path);
             Check(next.Channels[0].Keys[Operation.Mute] == pair, "persist ordinary key combination");
             CheckChords(pair);
+            Check(next.Tracks.Count == 0, "no track bindings by default");
             Check(next.Channels[0].Step == 10 && next.Channels[0].Keys[Operation.Step].ToString() == "Ctrl+Shift+F24"
                 && !next.Channels[1].Keys.ContainsKey(Operation.Up), "settings round trip, unbind and per-app step");
             next.Channels.Clear();
             next.Save(path);
             Check(Settings.Load(path).Channels.Count == 0, "empty list persists");
             CheckSteps(path);
+            CheckTracks(path);
             CheckUpdates().GetAwaiter().GetResult();
             File.Delete(path);
             if (args.Contains("--desktop")) Desktop(path);
@@ -296,6 +298,7 @@ internal static partial class Program
             var cards = Find<StackPanel>(window, "Cards");
             Check(Find<TextBlock>(window, "MixerTitle").Text == "Mixer", "English title by default");
             Click(Find<Button>(window, "Russian"));
+            CheckTrackEditor(window, controller, path);
             ToggleControl(cards, 1);
             Snapshot(window, "russian");
             var saved = Settings.Load(path);
@@ -439,6 +442,7 @@ internal static partial class Program
             window.Height = 525;
             Click(Find<Button>(window, "Russian"));
             Check(!Find<ScrollViewer>(window, "Scroll").IsEnabled && !Find<Button>(window, "Add").IsEnabled &&
+                !Find<Button>(window, "TrackSettings").IsEnabled &&
                 !controller.Keys.UsesKey(0x7C), "required update disables mixer and keys");
             Snapshot(window, "update-required");
             feed.Floor = "0.0.0";

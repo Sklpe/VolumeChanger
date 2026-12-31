@@ -158,7 +158,9 @@ internal class Program(Controller app)
             app.ChangeLanguage(T.Russian ? "en" : "ru");
             return;
         }
-        if (current == null && input.KeyChar != '2') { status = T.NeedProcess; return; }
+        TrackAction? track = code == ConsoleKey.P || input.KeyChar is 'з' or 'З' ? TrackAction.Previous :
+            code == ConsoleKey.N || input.KeyChar is 'т' or 'Т' ? TrackAction.Next : null;
+        if (current == null && track == null && input.KeyChar != '2') { status = T.NeedProcess; return; }
         if (current != null && (code == ConsoleKey.T || input.KeyChar is 'е' or 'Е'))
         {
             app.SetEnabled(current, !current.Enabled, menuMode);
@@ -174,8 +176,8 @@ internal class Program(Controller app)
             case ConsoleKey.DownArrow: index = (index + 1) % Channels.Count; return;
         }
         if (input.KeyChar == '9') { app.Execute(current!, Operation.Step); return; }
-        char command = code == ConsoleKey.S || input.KeyChar is 'ы' or 'Ы' ? 's' : input.KeyChar;
-        if (command != 's' && command is < '1' or > '8') return;
+        char command = track != null ? 't' : code == ConsoleKey.S || input.KeyChar is 'ы' or 'Ы' ? 's' : input.KeyChar;
+        if (command is not ('s' or 't' or >= '1' and <= '8')) return;
 
         app.Keys.Clear();
         Console.CursorVisible = true;
@@ -185,6 +187,11 @@ internal class Program(Controller app)
             Console.WriteLine();
             switch (command)
             {
+                case 't':
+                    if (track is not { } direction ||
+                        !RecordShortcut($"{T.Tracks}  /  {direction.Title()}", key => app.Config.BindTrack(direction, key)))
+                        return;
+                    break;
                 case 's':
                     Console.WriteLine($"{current!.Name}  /  {T.VolumeSteps} (1–100%)");
                     Console.WriteLine(T.StepPrompt);
@@ -226,13 +233,8 @@ internal class Program(Controller app)
                     break;
                 default:
                     var action = (Operation)(input.KeyChar - '4');
-                    Console.WriteLine($"{current!.Name}  /  {action.Title()}");
-                    Console.WriteLine(T.CmdRecord);
-                    Console.WriteLine(T.CmdRelease);
-                    var shortcut = ReadShortcut();
-                    if (shortcut == new Shortcut(27)) return;
-                    app.Assign(current, action, shortcut == new Shortcut(46) ? null : shortcut);
-                    status = shortcut == new Shortcut(46) ? T.Cleared : T.Assigned(shortcut);
+                    if (!RecordShortcut($"{current!.Name}  /  {action.Title()}", key => app.Assign(current, action, key)))
+                        return;
                     break;
             }
             app.Save();
@@ -243,6 +245,19 @@ internal class Program(Controller app)
             Console.CursorVisible = false;
             if (!menuMode) app.Keys.Register(app.Config);
         }
+    }
+
+    private bool RecordShortcut(string title, Action<Shortcut?> assign)
+    {
+        Console.WriteLine(title);
+        Console.WriteLine(T.CmdRecord);
+        Console.WriteLine(T.CmdRelease);
+        var shortcut = ReadShortcut();
+        if (shortcut == new Shortcut(27)) return false;
+        bool clear = shortcut == new Shortcut(46);
+        assign(clear ? null : shortcut);
+        status = clear ? T.Cleared : T.Assigned(shortcut);
+        return true;
     }
 
     private static Shortcut ReadShortcut()
@@ -278,7 +293,7 @@ internal class Program(Controller app)
     private void DrawMixer(StringBuilder frame)
     {
         if (menuMode) frame.AppendLine("  " + T.CmdPaused);
-        int visible = Math.Max(1, Console.WindowHeight - 22);
+        int visible = Math.Max(1, Console.WindowHeight - 24);
         int first = Math.Clamp(index - visible / 2, 0, Math.Max(0, Channels.Count - visible));
         if (Channels.Count > visible) frame.AppendLine($"  {T.Selected(index + 1, Channels.Count)}   [↑/↓]");
         for (int i = first; i < Math.Min(Channels.Count, first + visible); i++)
@@ -302,6 +317,11 @@ internal class Program(Controller app)
         frame.AppendLine();
         foreach (var line in new[] { T.Menu1, T.Menu2, T.Menu3, T.Menu4, T.Menu5 })
             frame.AppendLine("  " + line);
+        foreach (var track in Enum.GetValues<TrackAction>())
+        {
+            string key = app.Config.Tracks.TryGetValue(track, out var shortcut) ? shortcut.ToString() : T.Unassigned;
+            frame.AppendLine($"  [{(track == TrackAction.Previous ? "P" : "N")}] {track.Title(),-17} {key}");
+        }
         frame.AppendLine("\n  " + status);
         if (app.Warning != null) frame.AppendLine("  " + app.Warning);
     }

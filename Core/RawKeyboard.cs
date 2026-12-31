@@ -40,7 +40,7 @@ internal sealed class RawKeyboard(Action<int, bool> transition)
         if (message != WmInput || window == 0 || target != window) return;
         uint size = PacketSize;
         if (GetRawInputData(data, RidInput, out var packet, ref size, HeaderSize) != PacketSize ||
-            packet.Header.Type != 1 || packet.VirtualKey == 255) return;
+            packet.Header.Type != 1 || packet.VirtualKey == 255 || packet.ExtraInfo == TrackControls.Marker) return;
 
         // Raw input can report generic Shift/Ctrl/Alt. Track both sides so
         // releasing one of two held modifiers doesn't release the other.

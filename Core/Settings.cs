@@ -59,6 +59,7 @@ public sealed class Channel
 public sealed class Settings
 {
     public string Language { get; set; } = "en";
+    public Dictionary<TrackAction, Shortcut> Tracks { get; set; } = [];
     public List<Channel> Channels { get; set; } = [];
 
     public static string DefaultPath => Path.Combine(
@@ -91,6 +92,13 @@ public sealed class Settings
                 throw new InvalidDataException(T.InvalidConfig);
             channel.Name = settings.CheckName(channel.Name, channel);
         }
+        if (settings.Tracks == null) throw new InvalidDataException(T.InvalidConfig);
+        foreach (var (command, key) in settings.Tracks)
+        {
+            if (!Enum.IsDefined(command) || !key.Valid || keys.Any(k => k.Includes(key) || key.Includes(k)))
+                throw new InvalidDataException(T.InvalidConfig);
+            keys.Add(key);
+        }
         return settings;
     }
 
@@ -118,19 +126,37 @@ public sealed class Settings
 
     public void Bind(Channel channel, Operation action, Shortcut? key)
     {
-        if (key == null)
+        if (key == null) channel.Keys.Remove(action);
+        else
         {
-            channel.Keys.Remove(action);
-            return;
+            ValidateShortcut(key.Value, channel, action);
+            channel.Keys[action] = key.Value;
         }
-        if (!key.Value.Valid) throw new ArgumentException(T.OtherKey);
+    }
+
+    public void BindTrack(TrackAction action, Shortcut? key)
+    {
+        if (!Enum.IsDefined(action)) throw new ArgumentException(T.OtherKey);
+        if (key == null) Tracks.Remove(action);
+        else
+        {
+            ValidateShortcut(key.Value, track: action);
+            Tracks[action] = key.Value;
+        }
+    }
+
+    private void ValidateShortcut(Shortcut key, Channel? channel = null, Operation? action = null, TrackAction? track = null)
+    {
+        if (!key.Valid) throw new ArgumentException(T.OtherKey);
         foreach (var other in Channels)
             foreach (var entry in other.Keys)
             {
                 if (other == channel && entry.Key == action) continue;
-                if (entry.Value.Includes(key.Value) || key.Value.Includes(entry.Value))
+                if (entry.Value.Includes(key) || key.Includes(entry.Value))
                     throw new ArgumentException(T.Conflict(entry.Value, other.Name, entry.Key.Title()));
             }
-        channel.Keys[action] = key.Value;
+        foreach (var (command, assigned) in Tracks)
+            if (command != track && (assigned.Includes(key) || key.Includes(assigned)))
+                throw new ArgumentException(T.Conflict(assigned, T.Tracks, command.Title()));
     }
 }

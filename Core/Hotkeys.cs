@@ -78,7 +78,7 @@ public readonly record struct Shortcut(int Code, Mods Modifiers = 0,
         145 => "Scroll Lock",
         173 => "Mute",
         174 => "Vol −",
-        175 => "Vol +",
+        175 => "Vol +", 176 => "Next Track", 177 => "Previous Track",
         186 => ";",
         187 => "=",
         188 => ",",
@@ -123,11 +123,11 @@ public readonly record struct Shortcut(int Code, Mods Modifiers = 0,
 // a Windows shortcut. Only remember the state of configured keys and modifiers.
 public sealed class Hotkeys : IDisposable
 {
-    private sealed class Binding(Shortcut key, Channel channel, Operation action)
+    private sealed class Binding(Shortcut key, Action invoke, bool repeatable)
     {
         public readonly Shortcut Key = key;
-        public readonly Channel Channel = channel;
-        public readonly Operation Action = action;
+        public readonly Action Invoke = invoke;
+        public readonly bool Repeatable = repeatable;
         public bool Active;
     }
 
@@ -141,6 +141,7 @@ public sealed class Hotkeys : IDisposable
     public bool MatchesConsoleKey(Shortcut input) =>
         bindings.Any(b => b.Key.Modifiers == input.Modifiers && b.Key.Contains(input.Code));
     public event Action<Channel, Operation>? Pressed;
+    public event Action<TrackAction>? TrackPressed;
 
     public void Register(Settings settings)
     {
@@ -152,13 +153,15 @@ public sealed class Hotkeys : IDisposable
     {
         Clear();
         foreach (var channel in settings.Channels.Where(c => c.Enabled))
-        {
             foreach (var (action, key) in channel.Keys)
-            {
-                bindings.Add(new(key, channel, action));
-                watched.Add(key.Code);
-                if (key.ExtraCodes != null) watched.UnionWith(key.ExtraCodes);
-            }
+                bindings.Add(new(key, () => Pressed?.Invoke(channel, action), action is Operation.Up or Operation.Down));
+        foreach (var (track, key) in settings.Tracks)
+            bindings.Add(new(key, () => TrackPressed?.Invoke(track), false));
+
+        foreach (var binding in bindings)
+        {
+            watched.Add(binding.Key.Code);
+            if (binding.Key.ExtraCodes != null) watched.UnionWith(binding.Key.ExtraCodes);
         }
         if (bindings.Count == 0) return;
         // Don't fire when a shortcut is still held after editing its assignment.
@@ -192,7 +195,7 @@ public sealed class Hotkeys : IDisposable
             if (!pressed || !key.Contains(code)) continue;
             if (repeat)
             {
-                if (!binding.Active || binding.Action is Operation.Mute or Operation.Step) continue;
+                if (!binding.Active || !binding.Repeatable) continue;
             }
             else
             {
@@ -200,7 +203,7 @@ public sealed class Hotkeys : IDisposable
                     continue;
                 binding.Active = true;
             }
-            Pressed?.Invoke(binding.Channel, binding.Action);
+            binding.Invoke();
         }
     }
 

@@ -16,3 +16,5 @@ In the console, use the arrow keys to select a process. Press 2 to add one, 4–
 From 3.5.0 on, click **Update** or press **U** in the console when a release is available. If U is bound, press Esc first. The app verifies the ZIP, updates the installed EXEs and restarts. Keep the files in a writable folder with their original names. An unsupported version pauses controls until updated. [How updates work](https://github.com/Sklpe/VolumeChanger/blob/main/docs/updates.md)
 
 Settings are stored in `%LOCALAPPDATA%\VolumeChanger\settings.json`.
+
+Use **Tracks** in the mixer or **P** and **N** in the console to assign previous and next track. Both start unassigned and work without adding a process. These shortcuts control the same player as the Windows media keys.

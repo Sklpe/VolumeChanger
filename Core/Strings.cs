@@ -20,6 +20,13 @@ public sealed class Strings
         "Update failed. Check your connection and folder permissions or download the ZIP from GitHub.";
     public string ExitApp => Russian ? "Выйти" : "Exit";
 
+    public string Tracks => Russian ? "Треки" : "Tracks";
+    public string TrackHint => Russian ? "Общие клавиши для активного плеера Windows. Работают независимо от списка приложений." :
+        "Global shortcuts for the active Windows player. They work even when the app list is empty.";
+    public string PreviousTrack => Russian ? "Предыдущий трек" : "Previous track";
+    public string NextTrack => Russian ? "Следующий трек" : "Next track";
+    public string TrackError => Russian ? "Не удалось отправить команду плееру." : "Could not send the media command.";
+
     public string Down => Russian ? "Тише" : "Volume down";
     public string Up => Russian ? "Громче" : "Volume up";
     public string Mute => Russian ? "Вкл/выкл звук" : "Toggle mute";

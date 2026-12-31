@@ -46,7 +46,7 @@ public partial class MainWindow
         {
             paused = block;
             if (block && page != Page.Home) Finish(false);
-            Add.IsEnabled = Scroll.IsEnabled = !block;
+            TrackSettings.IsEnabled = Add.IsEnabled = Scroll.IsEnabled = !block;
             if (block) AppState.Keys.Clear();
             else AppState.Keys.Register(AppState.Config);
         }

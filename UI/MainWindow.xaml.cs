@@ -16,10 +16,11 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private readonly HashSet<int> held = [];
     private Mods modifiers;
-    private enum Page { Home, NameEntry, Binding, Steps, Delete }
+    private enum Page { Home, NameEntry, Binding, Steps, Delete, Tracks }
     private Page page;
     private Channel? target;
     private Operation recording;
+    private TrackAction? trackRecording;
     private string[] processes = [];
     private long statusUntil;
     private string activity = "";
@@ -131,16 +132,19 @@ public partial class MainWindow : Window
         AppState.Keys.Clear();
         Home.IsEnabled = false;
         Shade.Visibility = Visibility.Visible;
+        TrackEditor.Visibility = next == Page.Tracks ? Visibility.Visible : Visibility.Collapsed;
+        Cancel.Visibility = next == Page.Tracks ? Visibility.Collapsed : Visibility.Visible;
         Editor.Visibility = next == Page.NameEntry ? Visibility.Visible : Visibility.Collapsed;
         StepEditor.Visibility = ResetSteps.Visibility = next == Page.Steps ? Visibility.Visible : Visibility.Collapsed;
         Recorder.Visibility = next == Page.Binding ? Visibility.Visible : Visibility.Collapsed;
         DialogTitle.Text = title;
         Hint.Text = hint;
         DialogError.Text = "";
-        Confirm.Content = next == Page.Delete ? T.Remove : next == Page.Binding ? T.Clear :
+        Confirm.Content = next == Page.Tracks ? T.Close : next == Page.Delete ? T.Remove : next == Page.Binding ? T.Clear :
             channel == null ? T.Add : T.Save;
         Confirm.Background = (Brush)FindResource(next == Page.Delete ? "Coral" : "Mint");
-        Confirm.Visibility = next != Page.Binding || channel!.Keys.ContainsKey(recording)
+        Confirm.Visibility = next != Page.Binding || (trackRecording is { } track
+            ? AppState.Config.Tracks.ContainsKey(track) : channel!.Keys.ContainsKey(recording))
             ? Visibility.Visible : Visibility.Collapsed;
         if (next == Page.Binding) Recorder.Focus();
         else Cancel.Focus();
@@ -150,6 +154,7 @@ public partial class MainWindow : Window
     {
         bool added = page == Page.NameEntry && target == null && save;
         page = Page.Home;
+        trackRecording = null;
         Shade.Visibility = Visibility.Collapsed;
         Home.IsEnabled = true;
         if (processes.Length != 0)
@@ -220,6 +225,50 @@ public partial class MainWindow : Window
         Finish(true);
     }
 
+    private void TracksClick(object sender, RoutedEventArgs e) => ShowTracks();
+
+    private void ShowTracks()
+    {
+        trackRecording = null;
+        Open(Page.Tracks, null, T.Tracks, T.TrackHint);
+        ShowKey(TrackAction.Previous, PreviousLabel, BindPrevious, ClearPrevious);
+        ShowKey(TrackAction.Next, NextLabel, BindNext, ClearNext);
+        BindPrevious.Focus();
+
+        void ShowKey(TrackAction action, TextBlock label, Button edit, Button clear)
+        {
+            bool set = AppState.Config.Tracks.TryGetValue(action, out var key);
+            label.Text = set ? key.ToString() : T.Assign;
+            label.Foreground = (Brush)FindResource(set ? "Mint" : "Ink");
+            edit.ToolTip = set ? T.EditKey(key) : T.AssignKey;
+            clear.Visibility = set ? Visibility.Visible : Visibility.Hidden;
+        }
+    }
+
+    private void RecordTrack(object sender, RoutedEventArgs e)
+    {
+        trackRecording = sender == BindPrevious ? TrackAction.Previous : TrackAction.Next;
+        ResetRecording();
+        Open(Page.Binding, null, T.RecordTitle, trackRecording.Value.Title());
+    }
+
+    private void ClearTrack(object sender, RoutedEventArgs e) =>
+        SaveTrack(sender == ClearPrevious ? TrackAction.Previous : TrackAction.Next, null);
+
+    private void SaveTrack(TrackAction action, Shortcut? key)
+    {
+        AppState.Config.BindTrack(action, key);
+        AppState.Save();
+        ShowTracks();
+        DialogError.Text = AppState.SaveError ?? "";
+    }
+
+    private void CancelEditor()
+    {
+        if (page == Page.Binding && trackRecording != null) ShowTracks();
+        else Finish(false);
+    }
+
     internal void Record(Channel channel, Operation action)
     {
         recording = action;
@@ -238,6 +287,7 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (trackRecording is { } track) { SaveTrack(track, key); return; }
             AppState.Assign(target!, recording, key);
             activity = $"{target!.Name}  •  {recording.Title()}  •  {key?.ToString() ?? T.Cleared}";
             statusUntil = Environment.TickCount64 + 3000;
@@ -246,10 +296,11 @@ public partial class MainWindow : Window
         catch (ArgumentException ex) { ResetRecording(); DialogError.Text = ex.Message; }
     }
 
-    private void CancelClick(object sender, RoutedEventArgs e) => Finish(false);
+    private void CancelClick(object sender, RoutedEventArgs e) => CancelEditor();
 
     private void ConfirmClick(object sender, RoutedEventArgs e)
     {
+        if (page == Page.Tracks) { Finish(false); return; }
         if (page == Page.Binding) { Assign(null); return; }
         if (page == Page.Delete) AppState.Config.Channels.Remove(target!);
         else if (page == Page.Steps)
@@ -329,7 +380,7 @@ public partial class MainWindow : Window
         }
         if (!held.Contains(KeyInterop.VirtualKeyFromKey(key)) && (modifiers & Modifier(key)) == 0) return;
         var shortcut = Shortcut.FromKeys(held, modifiers);
-        if (shortcut == new Shortcut(27)) { Finish(false); return; }
+        if (shortcut == new Shortcut(27)) { CancelEditor(); return; }
         Assign(shortcut == new Shortcut(46) ? null : shortcut);
     }
 }
