@@ -13,7 +13,7 @@ using NAudio.Wave;
 
 namespace VolumeChanger.Tests;
 
-internal static class Program
+internal static partial class Program
 {
     static void Check(bool success, string description)
     {
@@ -75,10 +75,11 @@ internal static class Program
             next.Save(path);
             Check(Settings.Load(path).Channels.Count == 0, "empty list persists");
             CheckSteps(path);
+            CheckUpdates().GetAwaiter().GetResult();
             File.Delete(path);
             if (args.Contains("--desktop")) Desktop(path);
         }
-        finally { File.Delete(path); }
+        finally { File.Delete(path); File.Delete(path + ".floor"); }
     }
 
     static void CheckSteps(string path)
@@ -267,7 +268,10 @@ internal static class Program
 
             var app = new Application();
             app.Resources.Source = new Uri("/VolumeChanger;component/Styles.xaml", UriKind.Relative);
-            var window = new MainWindow(controller)
+            var feed = new ReleaseFeed { Latest = Updates.Current.ToString() };
+            using var feedHttp = new System.Net.Http.HttpClient(feed);
+            var policy = new Updates(feedHttp, path + ".floor");
+            var window = new MainWindow(controller, policy)
             {
                 ShowActivated = false,
                 ShowInTaskbar = false,
@@ -421,6 +425,26 @@ internal static class Program
             EditUp();
             Tap(window, Key.Delete);
             Check(!Settings.Load(path).Channels[2].Keys.ContainsKey(Operation.Up), "delete clears combination");
+            Check(!Find<Border>(window, "UpdateBanner").IsVisible, "no banner on current release");
+            feed.Latest = "99.0.0";
+            policy.CheckAsync().GetAwaiter().GetResult();
+            Click(Find<Button>(window, "Russian"));
+            Check(Find<Border>(window, "UpdateBanner").IsVisible && Find<Button>(window, "Add").IsEnabled &&
+                controller.Keys.UsesKey(0x7C), "optional update keeps controls active");
+            Check(Find<Button>(window, "UpdateButton").Content.ToString() == "Обновить", "localized update action");
+            Snapshot(window, "update-optional");
+            feed.Floor = feed.Latest;
+            policy.CheckAsync().GetAwaiter().GetResult();
+            window.Width = 674;
+            window.Height = 525;
+            Click(Find<Button>(window, "Russian"));
+            Check(!Find<ScrollViewer>(window, "Scroll").IsEnabled && !Find<Button>(window, "Add").IsEnabled &&
+                !controller.Keys.UsesKey(0x7C), "required update disables mixer and keys");
+            Snapshot(window, "update-required");
+            feed.Floor = "0.0.0";
+            policy.CheckAsync().GetAwaiter().GetResult();
+            Click(Find<Button>(window, "English"));
+            Check(Find<Button>(window, "Add").IsEnabled && controller.Keys.UsesKey(0x7C), "withdrawn requirement restores keys");
             window.Close();
             app.Shutdown();
         }

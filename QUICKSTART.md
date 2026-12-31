@@ -13,4 +13,6 @@ Shortcuts still work in other apps. If you bind D to mute, typing D in a chat al
 
 In the console, use the arrow keys to select a process. Press 2 to add one, 4–7 to record keys, S to edit the steps, T to toggle control, L to switch language or 0 to exit.
 
+From 3.5.0 on, click **Update** or press **U** in the console when a release is available. If U is bound, press Esc first. The app verifies the ZIP, updates the installed EXEs and restarts. Keep the files in a writable folder with their original names. An unsupported version pauses controls until updated. [How updates work](https://github.com/Sklpe/VolumeChanger/blob/main/docs/updates.md)
+
 Settings are stored in `%LOCALAPPDATA%\VolumeChanger\settings.json`.

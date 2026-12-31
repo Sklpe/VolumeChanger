@@ -14,8 +14,52 @@ internal class Program(Controller app)
     private string lastFrame = "";
     private bool menuMode;
 
-    static int Main()
+    private readonly Updates updates = new();
+    private Task? check;
+    private long nextCheck;
+    private bool blocked;
+    private string updateLine = "";
+
+    private void PollUpdates(long now)
     {
+        if (check == null && now >= nextCheck) check = updates.CheckAsync();
+        if (check is not { IsCompleted: true }) return;
+        check.GetAwaiter().GetResult();
+        check = null;
+        nextCheck = now + (long)updates.NextCheck.TotalMilliseconds;
+        SetUpdateState();
+        Draw();
+    }
+
+    private void SetUpdateState()
+    {
+        if (blocked == updates.Required) return;
+        blocked = updates.Required;
+        if (blocked) app.Keys.Clear();
+        else if (!menuMode) app.Keys.Register(app.Config);
+    }
+
+    private bool Install()
+    {
+        if (check != null) return false;
+        app.Keys.Clear();
+        updateLine = T.Updating;
+        Draw();
+        try
+        {
+            if (updates.InstallAsync().GetAwaiter().GetResult()) return true;
+        }
+        catch (Exception) { /* Keep the console open for retry or manual download. */ }
+        SetUpdateState();
+        if (!blocked && !menuMode) app.Keys.Register(app.Config);
+        updateLine = T.UpdateError + "\n  " + Updates.Releases + "/latest";
+        Draw();
+        return false;
+    }
+
+    static int Main(string[] args)
+    {
+        if (!UpdateInstaller.Complete(args)) return 1;
         Console.OutputEncoding = Encoding.UTF8;
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
@@ -45,6 +89,7 @@ internal class Program(Controller app)
     {
         Console.Title = "VolumeChanger  •  CMD";
         Console.CursorVisible = false;
+        SetUpdateState();
         app.Activity += message => { status = message; Draw(); };
         Draw();
         long nextUpdate = Environment.TickCount64 + 500;
@@ -54,6 +99,7 @@ internal class Program(Controller app)
         {
             app.Keys.PumpConsole();
             long now = Environment.TickCount64;
+            PollUpdates(now);
             if (now >= nextUpdate)
             {
                 int newHeight = Console.WindowHeight;
@@ -78,6 +124,12 @@ internal class Program(Controller app)
                 continue;
             }
             if (key.KeyChar == '0' || key.Key is ConsoleKey.D0 or ConsoleKey.NumPad0) break;
+            if ((blocked || updates.Available != null) && (key.Key == ConsoleKey.U || key.KeyChar is 'г' or 'Г'))
+            {
+                if (Install()) return;
+                continue;
+            }
+            if (blocked) continue;
             status = "";
             try { Command(key); }
             catch (ArgumentException ex) { status = ex.Message; }
@@ -223,9 +275,8 @@ internal class Program(Controller app)
         finally { Console.TreatControlCAsInput = previous; }
     }
 
-    private void Draw()
+    private void DrawMixer(StringBuilder frame)
     {
-        var frame = new StringBuilder();
         if (menuMode) frame.AppendLine("  " + T.CmdPaused);
         int visible = Math.Max(1, Console.WindowHeight - 22);
         int first = Math.Clamp(index - visible / 2, 0, Math.Max(0, Channels.Count - visible));
@@ -253,6 +304,19 @@ internal class Program(Controller app)
             frame.AppendLine("  " + line);
         frame.AppendLine("\n  " + status);
         if (app.Warning != null) frame.AppendLine("  " + app.Warning);
+    }
+
+    private void Draw()
+    {
+        var frame = new StringBuilder();
+        if (blocked || updates.Available != null)
+        {
+            string label = blocked ? T.UpdateRequired : T.UpdateAvailable(updates.Available?.Version);
+            frame.AppendLine($"  {label}   [U] {(check == null ? T.Update : T.Checking)}");
+            if (blocked) frame.AppendLine($"  {T.UpdateHint}   [0] {T.ExitApp}");
+            if (updateLine.Length != 0) frame.AppendLine("  " + updateLine);
+        }
+        if (!blocked) DrawMixer(frame);
         string rendered = frame.ToString();
         if (rendered == lastFrame) return;
         lastFrame = rendered;

@@ -13,6 +13,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (!UpdateInstaller.Complete(e.Args)) { Shutdown(1); return; }
         // The mixer is mostly static. Avoid a dedicated Direct3D surface and
         // driver allocations for every window, even while minimized.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
@@ -25,7 +26,7 @@ public partial class App : Application
                 Shutdown();
                 return;
             }
-            MainWindow = new MainWindow(new Controller(Settings.DefaultPath));
+            MainWindow = new MainWindow(new Controller(Settings.DefaultPath), new Updates());
             MainWindow.Show();
         }
         catch (Exception ex)

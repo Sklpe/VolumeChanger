@@ -9,6 +9,7 @@
         <Grid x:Name="Home">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -36,16 +37,30 @@
                     <TextBlock FontSize="26" FontWeight="SemiBold" Margin="13,-3,0,0" Text="{Binding Mixer}" x:Name="MixerTitle"/>
                 </StackPanel>
             </DockPanel>
-            <ScrollViewer Grid.Row="1" x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <Border x:Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed" CornerRadius="12"
+                    Background="#193332" BorderBrush="#30605A" BorderThickness="1" Margin="26,0,26,14" Padding="14,11">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" x:Name="UpdateButton" Style="{StaticResource Primary}"
+                            VerticalAlignment="Center" Margin="12,0,0,0" Click="InstallUpdate"/>
+                    <Button DockPanel.Dock="Right" x:Name="ManualButton" Content="GitHub" Click="ManualUpdate"
+                            Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="UpdateTitle" FontWeight="SemiBold" Foreground="{StaticResource Mint}"
+                                   TextWrapping="Wrap"/>
+                        <TextBlock x:Name="UpdateText" Margin="0,3,0,0" TextWrapping="Wrap" FontSize="13"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+            <ScrollViewer Grid.Row="2" x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel x:Name="Cards" Margin="26,0,26,0"/>
             </ScrollViewer>
-            <StackPanel x:Name="Empty" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+            <StackPanel x:Name="Empty" Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
                 <TextBlock HorizontalAlignment="Center" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Mint}"
                            FontSize="36" Text="&#xE9D9;" Margin="0,0,0,14"/>
                 <TextBlock FontWeight="SemiBold" FontSize="20" HorizontalAlignment="Center" Text="{Binding FirstProcess}"/>
                 <TextBlock Margin="0,6,0,0" Style="{StaticResource Caption}" Text="{Binding EmptyHint}"/>
             </StackPanel>
-            <DockPanel Grid.Row="2" Margin="28,8,28,17">
+            <DockPanel Grid.Row="3" Margin="28,8,28,17">
                 <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Text="&#xE946;"
                            Foreground="{StaticResource Secondary}" Margin="0,2,9,0"/>
                 <TextBlock x:Name="Status" Style="{StaticResource Caption}" TextWrapping="Wrap"/>

@@ -24,7 +24,7 @@ public partial class MainWindow : Window
     private long statusUntil;
     private string activity = "";
 
-    public MainWindow(Controller controller)
+    public MainWindow(Controller controller, Updates? updates = null)
     {
         AppState = controller;
         InitializeComponent();
@@ -64,6 +64,7 @@ public partial class MainWindow : Window
             Refresh();
         };
         timer.Start();
+        SetupUpdates(updates);
     }
 
     [DllImport("dwmapi.dll")]
@@ -111,6 +112,7 @@ public partial class MainWindow : Window
     {
         AppState.ChangeLanguage(sender == Russian ? "ru" : "en");
         ApplyLanguage();
+        UpdateBannerState();
         BuildCards();
     }
 

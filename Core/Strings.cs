@@ -9,6 +9,17 @@ public sealed class Strings
     private Strings(string language) => Russian = language == "ru";
     internal static void Use(string language) => T = new(language);
 
+    public string Update => Russian ? "Обновить" : "Update";
+    public string UpdateRequired => Russian ? "Чтобы продолжить, обнови VolumeChanger" : "Update VolumeChanger to continue";
+    public string UpdateAvailable(Version? version) => Russian ? $"Доступна версия {version}" : $"Version {version} is available";
+    public string UpdateHint => Russian ? "Программа перезапустится. Настройки сохранятся." : "The app will restart and keep your settings.";
+    public string Updating => Russian ? "Обновление…" : "Updating…";
+    public string Checking => Russian ? "Проверка…" : "Checking…";
+    public string RetryUpdate => Russian ? "Повторить" : "Retry";
+    public string UpdateError => Russian ? "Не удалось обновить. Проверь интернет и доступ к папке или скачай ZIP с GitHub." :
+        "Update failed. Check your connection and folder permissions or download the ZIP from GitHub.";
+    public string ExitApp => Russian ? "Выйти" : "Exit";
+
     public string Down => Russian ? "Тише" : "Volume down";
     public string Up => Russian ? "Громче" : "Volume up";
     public string Mute => Russian ? "Вкл/выкл звук" : "Toggle mute";
